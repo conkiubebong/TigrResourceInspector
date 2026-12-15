@@ -1,1 +1,8 @@
-# resource_inspector: public re-exports for tigr_resource_inspector
+"""resource_inspector: the shared core behind the tigr-resource-inspector CLI.
+
+Thin glue over `tigr_memprofile` (TMPROF parsing, diffing, report text): this package only
+turns argv into calls into that library and picks an exit status. See `cli/main.tg` for the
+actual executable entry point, and `docs/README.md` for the CLI guide.
+"""
+
+from ._cli import main

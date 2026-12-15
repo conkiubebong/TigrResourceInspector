@@ -1,0 +1,10 @@
+"""Entry point for the resource-inspector executable.
+
+Build:  daomai build cli/main.tg --path . --release -o resource-inspector
+Run:    daomai run --path . cli/main.tg -- compare before.tmprof after.tmprof
+"""
+
+import sys
+from resource_inspector import main
+
+sys.exit(main(sys.argv[1:]))

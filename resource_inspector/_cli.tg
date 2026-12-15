@@ -1,0 +1,160 @@
+"""Command-line argument handling and command dispatch for tigr-resource-inspector.
+
+All the TMPROF parsing, diffing and report formatting lives in `memprofile`
+(the `tigr_memprofile` module); this file only turns argv into calls into it
+and picks an exit status.
+"""
+
+from memprofile import (
+    Snapshot, SnapshotResult, SiteDelta,
+    read_file, diff, delta_bytes, rank_by_growth, leak_suspects, render_report, render_summary,
+)
+
+
+def _usage() -> str:
+    return (
+        "tigr-resource-inspector: UMDH-like leak diagnosis for Tigr programs\n"
+        "\n"
+        "usage:\n"
+        "  resource-inspector compare BEFORE.tmprof AFTER.tmprof [--top N] [--all]\n"
+        "  resource-inspector show FILE.tmprof [--top N]\n"
+        "\n"
+        "compare prints the call sites whose live bytes grew between the two snapshots.\n"
+        "Pass --all to see every site instead, including ones that shrank or stayed flat.\n"
+        "show prints one snapshot's sites ranked by live bytes, with no diff.\n"
+        "--top N limits how many rows are printed (default: no limit).\n"
+        "\n"
+        "Exit status: 0 (compare: nothing grew; show: always), 1 (compare: growth found),\n"
+        "2 (usage error or a file could not be read/parsed).\n"
+    )
+
+
+def _is_decimal(token: str) -> bool:
+    """Same rule as memprofile's internal field validator: `int()` traps the whole program on a
+    malformed string, so every digit is checked by hand first."""
+    if len(token) == 0:
+        return False
+    i: int = 0
+    if token[0] == "-":
+        i = 1
+        if len(token) == 1:
+            return False
+    while i < len(token):
+        c: str = token[i]
+        if c < "0" or c > "9":
+            return False
+        i += 1
+    return True
+
+
+class _Options:
+    top: int
+    all_sites: bool
+    positional: list[str]
+    ok: bool
+
+    def __init__(self) -> None:
+        self.top = 0
+        self.all_sites = False
+        self.positional = []
+        self.ok = True
+
+
+def _parse_options(args: list[str]) -> _Options:
+    out: _Options = _Options()
+    i: int = 0
+    while i < len(args):
+        a: str = args[i]
+        if a == "--top":
+            if i + 1 >= len(args) or not _is_decimal(args[i + 1]):
+                print("resource-inspector: --top needs a number")
+                out.ok = False
+                return out
+            out.top = int(args[i + 1])
+            i += 2
+            continue
+        if a == "--all":
+            out.all_sites = True
+            i += 1
+            continue
+        out.positional.append(a)
+        i += 1
+    return out
+
+
+def _load(path: str) -> SnapshotResult:
+    result: SnapshotResult = read_file(path)
+    if not result.ok:
+        print("resource-inspector: could not read " + path + ": " + "; ".join(result.errors))
+    return result
+
+
+def _any_growth(deltas: list[SiteDelta]) -> bool:
+    i: int = 0
+    while i < len(deltas):
+        if delta_bytes(deltas[i]) > 0:
+            return True
+        i += 1
+    return False
+
+
+def _cmd_compare(args: list[str]) -> int:
+    opts: _Options = _parse_options(args)
+    if not opts.ok:
+        return 2
+    if len(opts.positional) != 2:
+        print(_usage())
+        return 2
+    before: SnapshotResult = _load(opts.positional[0])
+    if not before.ok:
+        return 2
+    after: SnapshotResult = _load(opts.positional[1])
+    if not after.ok:
+        return 2
+    deltas: list[SiteDelta] = diff(before.snapshot, after.snapshot)
+    shown: list[SiteDelta] = rank_by_growth(deltas)
+    if not opts.all_sites:
+        shown = leak_suspects(deltas)
+    print(render_report(shown, opts.top))
+    print(render_summary(deltas))
+    if _any_growth(deltas):
+        return 1
+    return 0
+
+
+def _cmd_show(args: list[str]) -> int:
+    opts: _Options = _parse_options(args)
+    if not opts.ok:
+        return 2
+    if len(opts.positional) != 1:
+        print(_usage())
+        return 2
+    snap: SnapshotResult = _load(opts.positional[0])
+    if not snap.ok:
+        return 2
+    # No real baseline: diff against an empty snapshot so the shared ranking/report code
+    # (which always works on deltas) applies unchanged to a single snapshot.
+    empty: Snapshot = Snapshot()
+    deltas: list[SiteDelta] = diff(empty, snap.snapshot)
+    print(render_report(rank_by_growth(deltas), opts.top))
+    print(render_summary(deltas))
+    return 0
+
+
+def main(argv: list[str]) -> int:
+    """Entry point: `argv` excludes the program name (same convention as `sys.argv[1:]`)."""
+    if len(argv) == 0:
+        print(_usage())
+        return 2
+    cmd: str = argv[0]
+    rest: list[str] = argv[1:]
+    if cmd == "compare":
+        return _cmd_compare(rest)
+    if cmd == "show":
+        return _cmd_show(rest)
+    if cmd == "--help" or cmd == "-h" or cmd == "help":
+        print(_usage())
+        return 0
+    print("resource-inspector: unknown command: " + cmd)
+    print(_usage())
+    return 2

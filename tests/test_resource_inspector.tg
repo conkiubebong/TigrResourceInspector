@@ -1,0 +1,49 @@
+# Known-answer tests for tigr-resource-inspector's CLI dispatch. Run from the repository root,
+# after installing tigr_memprofile (or linking it under modules/ for local dev):
+#   daomai run --path . tests/test_resource_inspector.tg
+import fs
+import sys
+from resource_inspector import main
+
+
+class T:
+    passed: int
+    failed: int
+
+    def __init__(self) -> None:
+        self.passed = 0
+        self.failed = 0
+
+    def eq_int(self, name: str, got: int, want: int) -> None:
+        if got == want:
+            self.passed += 1
+        else:
+            self.failed += 1
+            print("FAIL " + name + " got=" + str(got) + " want=" + str(want))
+
+
+t: T = T()
+
+before_path: str = "tests/_tmp_before.tmprof"
+after_path: str = "tests/_tmp_after.tmprof"
+fs.write_text(before_path, "TMPROF 1\nSITE 1 100 100 10000 10000 steady(): Buf(...)\nSITE 2 4 0 512 0 leaky(): Node(...)\n")
+fs.write_text(after_path, "TMPROF 1\nSITE 1 100 100 10000 10000 steady(): Buf(...)\nSITE 2 250 0 32000 0 leaky(): Node(...)\nSITE 3 3 0 300 0 brand_new(): Buffer(...)\n")
+
+t.eq_int("compare with growth exits 1", main(["compare", before_path, after_path]), 1)
+t.eq_int("compare same file exits 0", main(["compare", before_path, before_path]), 0)
+t.eq_int("show always exits 0", main(["show", after_path]), 0)
+t.eq_int("missing command is a usage error", main([]), 2)
+t.eq_int("unknown command is a usage error", main(["bogus"]), 2)
+t.eq_int("compare with wrong arg count is a usage error", main(["compare", before_path]), 2)
+t.eq_int("compare with a missing file is a load error", main(["compare", before_path, "tests/_does_not_exist.tmprof"]), 2)
+t.eq_int("--top needs a number", main(["compare", before_path, after_path, "--top", "nope"]), 2)
+t.eq_int("--help exits 0", main(["--help"]), 0)
+
+if fs.exists(before_path):
+    fs.remove(before_path)
+if fs.exists(after_path):
+    fs.remove(after_path)
+
+print(str(t.passed) + " passed, " + str(t.failed) + " failed")
+if t.failed > 0:
+    sys.exit(1)
