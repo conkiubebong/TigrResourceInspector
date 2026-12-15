@@ -18,7 +18,8 @@ core) and the executable entry point `cli/main.tg`.
 
 ## Dependencies
 
-- `tigr_memprofile` (`memprofile`): TMPROF parsing, diff, ranking, report text. This project
-  contains no allocation-record parsing or diffing logic of its own — it is a thin CLI shell
-  over that library. Install it first: `daomai install tigr_memprofile`.
+- `tigr_memprofile` (`memprofile`): TMPROF parsing, diff, ranking, report text, growth-rate
+  ranking/threshold filtering, JSON rendering. This project contains no allocation-record
+  parsing or diffing logic of its own — it is a thin CLI shell over that library. Install it
+  first: `daomai install tigr_memprofile`.
 - `fs`, `sys` (standard library).

@@ -40,10 +40,23 @@ Options:
 - `--top N`: show at most `N` rows (default: no limit).
 - `--all`: show every site instead of only the ones that grew, including ones that shrank or
   stayed flat.
+- `--format text|json`: `text` (default) is the table above; `json` prints the same rows and
+  summary as JSON instead, for a CI step that parses the result rather than grepping it.
+- `--threshold BYTES`: only flag sites that grew by more than `BYTES` (default `0`, meaning any
+  growth at all) — cuts noise from small growth that is probably not a real leak.
+- `--threshold-rate BYTES_PER_SEC`: only flag sites growing at this many bytes/second or
+  faster. Needs a `# captured: ...` timestamp in *both* snapshot files, in one of the shapes
+  `tigr_memprofile`'s file-format docs recognize (a bare epoch-seconds integer, or
+  `YYYY-MM-DDTHH:MM:SSZ`); with no usable timestamp on either side this flag has no effect
+  (only `--threshold` filters). Combine both flags to filter on bytes AND rate at once.
 
-Exit status: `0` when nothing grew, `1` when at least one site grew (suitable as a CI leak
-gate: run twice under load, `compare`, fail the build on a non-zero exit), `2` on a usage error
-or a file that could not be read or parsed.
+Exit status with neither `--threshold` nor `--threshold-rate` set: `0` when nothing grew, `1`
+when at least one site grew. With either flag set, the exit status instead reflects whether any
+site crossed the threshold(s) — this is what makes the flags useful as a CI leak gate (run
+twice under load, `compare --threshold ... --threshold-rate ...`, fail the build only on a real
+suspect, not on noise). `--all` always reports every site regardless of thresholds and the exit
+status then reflects any growth at all, same as with no thresholds. `2` on a usage error or a
+file that could not be read or parsed, same as always.
 
 ## `show FILE`
 
@@ -64,7 +77,18 @@ $ resource-inspector show after.tmprof
 
 Every row shows `(new)` and the "delta" columns equal the raw live values, because `show`
 diffs against an empty baseline internally to reuse the same ranking/report code as `compare`.
-Exit status is always `0`.
+`--top N` and `--format text|json` work the same as for `compare`. Exit status is always `0`.
+
+## `--format json`
+
+```
+$ resource-inspector compare before.tmprof after.tmprof --format json --top 5
+[{"site_id":2,"delta_bytes":31488,"delta_count":246,"live_bytes":32000,"label":"cache_put(): Node(...)","is_new":false},{"site_id":4,"delta_bytes":300,"delta_count":3,"live_bytes":300,"label":"new_site(): Buffer(...)","is_new":true}]
+{"sites":4,"grown":2,"shrank":0,"unchanged":2,"net_bytes":31788}
+```
+
+Two lines: the row array (same rows `--top`/`--all` would print as a table), then the summary
+object.
 
 ## Errors
 

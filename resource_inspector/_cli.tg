@@ -8,6 +8,7 @@ and picks an exit status.
 from memprofile import (
     Snapshot, SnapshotResult, SiteDelta,
     read_file, diff, delta_bytes, rank_by_growth, leak_suspects, render_report, render_summary,
+    diff_elapsed_seconds, leak_suspects_above, render_report_json, render_summary_json,
 )
 
 
@@ -17,12 +18,19 @@ def _usage() -> str:
         "\n"
         "usage:\n"
         "  resource-inspector compare BEFORE.tmprof AFTER.tmprof [--top N] [--all]\n"
-        "  resource-inspector show FILE.tmprof [--top N]\n"
+        "                     [--format text|json] [--threshold BYTES] [--threshold-rate BYTES_PER_SEC]\n"
+        "  resource-inspector show FILE.tmprof [--top N] [--format text|json]\n"
         "\n"
         "compare prints the call sites whose live bytes grew between the two snapshots.\n"
         "Pass --all to see every site instead, including ones that shrank or stayed flat.\n"
         "show prints one snapshot's sites ranked by live bytes, with no diff.\n"
         "--top N limits how many rows are printed (default: no limit).\n"
+        "--format json prints machine-readable JSON instead of the text table (for CI).\n"
+        "--threshold BYTES (compare only): only flag sites whose live bytes grew by more than\n"
+        "  this many bytes - cuts noise from small, probably-not-a-leak growth.\n"
+        "--threshold-rate BYTES_PER_SEC (compare only): only flag sites growing at least this\n"
+        "  fast; needs a `captured` timestamp in both snapshots (see docs/file-format.md) -\n"
+        "  skipped with no effect when neither snapshot carries one.\n"
         "\n"
         "Exit status: 0 (compare: nothing grew; show: always), 1 (compare: growth found),\n"
         "2 (usage error or a file could not be read/parsed).\n"
@@ -47,17 +55,48 @@ def _is_decimal(token: str) -> bool:
     return True
 
 
+def _is_decimal_float(token: str) -> bool:
+    """True for an optional leading '-', at least one digit, and at most one '.'. Same reasoning
+    as `_is_decimal`: `float()` traps the whole program on a malformed string, so the shape is
+    checked by hand first."""
+    if len(token) == 0:
+        return False
+    i: int = 0
+    if token[0] == "-":
+        i = 1
+    saw_digit: bool = False
+    saw_dot: bool = False
+    while i < len(token):
+        c: str = token[i]
+        if c == ".":
+            if saw_dot:
+                return False
+            saw_dot = True
+        elif c >= "0" and c <= "9":
+            saw_digit = True
+        else:
+            return False
+        i += 1
+    return saw_digit
+
+
 class _Options:
     top: int
     all_sites: bool
     positional: list[str]
     ok: bool
+    format: str
+    threshold: int
+    threshold_rate: float
 
     def __init__(self) -> None:
         self.top = 0
         self.all_sites = False
         self.positional = []
         self.ok = True
+        self.format = "text"
+        self.threshold = 0
+        self.threshold_rate = 0.0
 
 
 def _parse_options(args: list[str]) -> _Options:
@@ -76,6 +115,30 @@ def _parse_options(args: list[str]) -> _Options:
         if a == "--all":
             out.all_sites = True
             i += 1
+            continue
+        if a == "--format":
+            if i + 1 >= len(args) or (args[i + 1] != "text" and args[i + 1] != "json"):
+                print("resource-inspector: --format needs 'text' or 'json'")
+                out.ok = False
+                return out
+            out.format = args[i + 1]
+            i += 2
+            continue
+        if a == "--threshold":
+            if i + 1 >= len(args) or not _is_decimal(args[i + 1]):
+                print("resource-inspector: --threshold needs a number of bytes")
+                out.ok = False
+                return out
+            out.threshold = int(args[i + 1])
+            i += 2
+            continue
+        if a == "--threshold-rate":
+            if i + 1 >= len(args) or not _is_decimal_float(args[i + 1]):
+                print("resource-inspector: --threshold-rate needs a number of bytes/sec")
+                out.ok = False
+                return out
+            out.threshold_rate = float(args[i + 1])
+            i += 2
             continue
         out.positional.append(a)
         i += 1
@@ -113,11 +176,21 @@ def _cmd_compare(args: list[str]) -> int:
         return 2
     deltas: list[SiteDelta] = diff(before.snapshot, after.snapshot)
     shown: list[SiteDelta] = rank_by_growth(deltas)
+    flagged: bool = _any_growth(deltas)
     if not opts.all_sites:
-        shown = leak_suspects(deltas)
-    print(render_report(shown, opts.top))
-    print(render_summary(deltas))
-    if _any_growth(deltas):
+        elapsed: int = diff_elapsed_seconds(before.snapshot, after.snapshot)
+        shown = leak_suspects_above(deltas, opts.threshold, opts.threshold_rate, elapsed)
+        # With --threshold/--threshold-rate, "did anything suspicious happen" means "did any
+        # site cross the threshold", not "did any site grow at all" - that is the whole point
+        # of the flags (reducing noise in a CI exit code, not just in what gets printed).
+        flagged = len(shown) > 0
+    if opts.format == "json":
+        print(render_report_json(shown, opts.top))
+        print(render_summary_json(deltas))
+    else:
+        print(render_report(shown, opts.top))
+        print(render_summary(deltas))
+    if flagged:
         return 1
     return 0
 
@@ -136,8 +209,13 @@ def _cmd_show(args: list[str]) -> int:
     # (which always works on deltas) applies unchanged to a single snapshot.
     empty: Snapshot = Snapshot()
     deltas: list[SiteDelta] = diff(empty, snap.snapshot)
-    print(render_report(rank_by_growth(deltas), opts.top))
-    print(render_summary(deltas))
+    ranked: list[SiteDelta] = rank_by_growth(deltas)
+    if opts.format == "json":
+        print(render_report_json(ranked, opts.top))
+        print(render_summary_json(deltas))
+    else:
+        print(render_report(ranked, opts.top))
+        print(render_summary(deltas))
     return 0
 
 

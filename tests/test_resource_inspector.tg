@@ -39,6 +39,21 @@ t.eq_int("compare with a missing file is a load error", main(["compare", before_
 t.eq_int("--top needs a number", main(["compare", before_path, after_path, "--top", "nope"]), 2)
 t.eq_int("--help exits 0", main(["--help"]), 0)
 
+# --- --format json: same exit-status rules as text, machine-readable rows ---
+t.eq_int("compare --format json with growth still exits 1", main(["compare", before_path, after_path, "--format", "json"]), 1)
+t.eq_int("show --format json exits 0", main(["show", after_path, "--format", "json"]), 0)
+t.eq_int("--format needs text or json", main(["compare", before_path, after_path, "--format", "yaml"]), 2)
+
+# --- --threshold / --threshold-rate: noise filtering changes the exit status ---
+# leaky(): Node(...) grows from 512 to 32000 bytes (delta 31488); brand_new(): Buffer(...) is a
+# new site with 300 live bytes. A threshold above both should silence compare entirely.
+t.eq_int("a threshold above every real delta exits 0 (nothing crosses it)", main(["compare", before_path, after_path, "--threshold", "999999"]), 0)
+t.eq_int("a threshold below the real leak still exits 1", main(["compare", before_path, after_path, "--threshold", "100"]), 1)
+t.eq_int("--threshold needs a number", main(["compare", before_path, after_path, "--threshold", "nope"]), 2)
+t.eq_int("--threshold-rate needs a number", main(["compare", before_path, after_path, "--threshold-rate", "nope"]), 2)
+t.eq_int("--threshold-rate accepts a float and has no effect with no captured_at (no crash)", main(["compare", before_path, after_path, "--threshold-rate", "1.5"]), 1)
+t.eq_int("--all ignores thresholds for the exit status (always reports every site's growth)", main(["compare", before_path, after_path, "--threshold", "999999", "--all"]), 1)
+
 if fs.exists(before_path):
     fs.remove(before_path)
 if fs.exists(after_path):
