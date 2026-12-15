@@ -1,10 +1,10 @@
-# TigrResourceInspector documentation
+﻿# ResourceVM documentation
 
 - [Usage](usage.md): the `compare` and `show` commands, options, exit status, example output
 
 ## What this is
 
-`TigrResourceInspector` is a standalone Tigr CLI application: the UMDH-style "which call
+`ResourceVM` is a standalone Tigr CLI application: the UMDH-style "which call
 site is leaking" workflow for any Tigr program. It compares two allocation-record snapshot
 files (the [TMPROF format](https://github.com/conkiubebong/tigr_memprofile)) taken at
 different points in a profiled run and reports which call sites grew.

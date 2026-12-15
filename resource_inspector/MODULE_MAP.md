@@ -1,8 +1,8 @@
-# Module map
+﻿# Module map
 
 ## Capabilities
 
-Distribution `TigrResourceInspector` exposes `import resource_inspector` (the CLI's shared
+Distribution `ResourceVM` exposes `import resource_inspector` (the CLI's shared
 core) and the executable entry point `cli/main.tg`.
 
 | Capability | Public API | Verified targets |

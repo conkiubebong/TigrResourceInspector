@@ -1,4 +1,4 @@
-"""resource_inspector: the shared core behind the TigrResourceInspector CLI.
+﻿"""resource_inspector: the shared core behind the ResourceVM CLI.
 
 Thin glue over `tigr_memprofile` (TMPROF parsing, diffing, report text): this package only
 turns argv into calls into that library and picks an exit status. See `cli/main.tg` for the
