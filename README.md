@@ -1,4 +1,4 @@
-﻿# ResourceVM
+﻿# TigrResourceInspector
 
 Tigr Resource Inspector: a standalone CLI application that diagnoses memory/resource leaks in
 any Tigr program (UMDH-like), by comparing before/after allocation-record snapshots and
@@ -12,7 +12,7 @@ snapshot file format and the diff/report logic. Install that module first.
 
 ```sh
 daomai install tigr_memprofile
-daomai install ResourceVM
+daomai install TigrResourceInspector
 ```
 
 ## Build the CLI

@@ -1,4 +1,4 @@
-﻿# Known-answer tests for ResourceVM's CLI dispatch. Run from the repository root,
+﻿# Known-answer tests for TigrResourceInspector's CLI dispatch. Run from the repository root,
 # after installing tigr_memprofile (or linking it under modules/ for local dev):
 #   daomai run --path . tests/test_resource_inspector.tg
 import fs
