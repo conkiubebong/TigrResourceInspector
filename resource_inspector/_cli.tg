@@ -1,4 +1,4 @@
-"""Command-line argument handling and command dispatch for tigr-resource-inspector.
+"""Command-line argument handling and command dispatch for TigrResourceInspector.
 
 All the TMPROF parsing, diffing and report formatting lives in `memprofile`
 (the `tigr_memprofile` module); this file only turns argv into calls into it
@@ -13,7 +13,7 @@ from memprofile import (
 
 def _usage() -> str:
     return (
-        "tigr-resource-inspector: UMDH-like leak diagnosis for Tigr programs\n"
+        "TigrResourceInspector: UMDH-like leak diagnosis for Tigr programs\n"
         "\n"
         "usage:\n"
         "  resource-inspector compare BEFORE.tmprof AFTER.tmprof [--top N] [--all]\n"
