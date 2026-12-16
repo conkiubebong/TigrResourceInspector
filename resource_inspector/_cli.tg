@@ -242,7 +242,8 @@ def _cmd_inspect_log(args: list[str]) -> int:
         if runtime.has_mem_stats:
             print("mem: alloc=" + str(runtime.mem_alloc) + " free=" + str(runtime.mem_free)
                   + " live=" + str(runtime.mem_live) + " peak=" + str(runtime.mem_peak)
-                  + " bytes=" + str(runtime.mem_bytes))
+                  + " bytes=" + str(runtime.mem_bytes) + " retain=" + str(runtime.mem_retain)
+                  + " release=" + str(runtime.mem_release) + " destroy=" + str(runtime.mem_destroy))
         print("trace: allocs=" + str(runtime.trace_allocs) + " frees=" + str(runtime.trace_frees)
               + " live=" + str(runtime.trace_live) + " dropped=" + str(runtime.trace_dropped)
               + " collisions=" + str(runtime.trace_collisions))

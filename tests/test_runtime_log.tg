@@ -11,7 +11,7 @@ def check(name: str, ok: bool) -> None:
 
 
 log: str = "tests/_tmp_runtime.stderr"
-fs.write_text(log, "mem: alloc=20 free=20 live=0 peak=4096 bytes=20480\n"
+fs.write_text(log, "mem: alloc=20 free=20 live=0 peak=4096 bytes=20480 retain=12 release=11 destroy=9\n"
     + "mem: site id=7 alloc=12 free=5 bytes=960 freed=400\n"
     + "trace: dropped=0 capacity=400000 collisions=0 sample=1 image_base=0\n"
     + "trace: ev=1 id=1 ptr=10 before=1 after=1 caller=0 site=7\n"
@@ -22,6 +22,9 @@ check("one mem site", len(parsed.snapshot.sites) == 1)
 check("mem stats present", parsed.has_mem_stats)
 check("mem live", parsed.mem_live == 0)
 check("mem peak", parsed.mem_peak == 4096)
+check("mem retain", parsed.mem_retain == 12)
+check("mem release", parsed.mem_release == 11)
+check("mem destroy", parsed.mem_destroy == 9)
 check("site live bytes", site_live_bytes(parsed.snapshot.sites[0]) == 560)
 check("trace allocs", parsed.trace_allocs == 2)
 check("trace frees", parsed.trace_frees == 1)
