@@ -26,9 +26,11 @@ Inspect stderr captured from a Windows native DaoMai image built with
 resource-inspector inspect-log app.stderr --top 20
 ```
 
-`mem: site` rows become ordinary ranked site rows. `trace: ev` records are counted
+The aggregate `mem: alloc=... free=... live=... peak=... bytes=...` line from
+`--mem-stats` is preserved and printed as a runtime gate. `mem: site` rows become ordinary ranked site rows. `trace: ev` records are counted
 as individual allocation/free events, and the command prints `trace: allocs=...`
-with live, dropped and collision counts. Exit status `1` means trace events remain
+with live, dropped and collision counts. Exit status `1` means aggregate mem live is
+non-zero, trace events remain
 live or the fixed trace buffer dropped/collided with events; status `2` means the log
 could not be parsed.
 

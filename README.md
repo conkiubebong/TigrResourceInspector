@@ -35,9 +35,10 @@ ownership events directly:
 resource-inspector inspect-log app.stderr --top 20
 ```
 
-`--profile-alloc` contributes `mem: site` rows (allocation/free bytes by runtime
+`--mem-stats` contributes the aggregate `mem: alloc=... free=... live=... peak=... bytes=...`
+line, while `--profile-alloc` contributes `mem: site` rows (allocation/free bytes by runtime
 site). `--trace-ownership` contributes individual `trace: ev` records plus dropped
-event/collision counters. The command returns exit status `1` when outstanding
+event/collision counters. The command returns exit status `1` when aggregate live blocks, outstanding
 trace events or incomplete trace data are detected.
 
 ```

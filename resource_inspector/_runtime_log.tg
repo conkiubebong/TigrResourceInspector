@@ -18,6 +18,12 @@ class RuntimeLog:
     trace_live: int
     trace_dropped: int
     trace_collisions: int
+    mem_alloc: int
+    mem_free: int
+    mem_live: int
+    mem_peak: int
+    mem_bytes: int
+    has_mem_stats: bool
     errors: list[str]
 
     def __init__(self) -> None:
@@ -27,6 +33,12 @@ class RuntimeLog:
         self.trace_live = 0
         self.trace_dropped = 0
         self.trace_collisions = 0
+        self.mem_alloc = 0
+        self.mem_free = 0
+        self.mem_live = 0
+        self.mem_peak = 0
+        self.mem_bytes = 0
+        self.has_mem_stats = False
         self.errors = []
 
 
@@ -68,6 +80,14 @@ def parse_runtime_log(text: str) -> RuntimeLog:
             bytes_count: int = _number(_field(parts, "bytes"), "bytes", result.errors)
             bytes_freed: int = _number(_field(parts, "freed"), "freed", result.errors)
             result.snapshot.sites.append(Site(site_id, "mem-site:" + str(site_id), allocs, frees, bytes_count, bytes_freed))
+        elif line.startswith("mem: alloc="):
+            parts = line.split(" ")
+            result.mem_alloc = _number(_field(parts, "alloc"), "mem alloc", result.errors)
+            result.mem_free = _number(_field(parts, "free"), "mem free", result.errors)
+            result.mem_live = _number(_field(parts, "live"), "mem live", result.errors)
+            result.mem_peak = _number(_field(parts, "peak"), "mem peak", result.errors)
+            result.mem_bytes = _number(_field(parts, "bytes"), "mem bytes", result.errors)
+            result.has_mem_stats = True
         elif line.startswith("trace: dropped="):
             parts = line.split(" ")
             result.trace_dropped = _number(_field(parts, "dropped"), "trace dropped", result.errors)
