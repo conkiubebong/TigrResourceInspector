@@ -27,6 +27,19 @@ daomai build cli/main.tg --path . --release -o resource-inspector
 ./resource-inspector compare before.tmprof after.tmprof --top 20
 ```
 
+For a Windows native DaoMai program, build with `--profile-alloc` and/or
+`--trace-ownership`, capture stderr, then inspect the machine-readable totals and
+ownership events directly:
+
+```sh
+resource-inspector inspect-log app.stderr --top 20
+```
+
+`--profile-alloc` contributes `mem: site` rows (allocation/free bytes by runtime
+site). `--trace-ownership` contributes individual `trace: ev` records plus dropped
+event/collision counters. The command returns exit status `1` when outstanding
+trace events or incomplete trace data are detected.
+
 ```
   site   delta_bytes  delta_count   live_bytes  label
 -----------------------------------------------------

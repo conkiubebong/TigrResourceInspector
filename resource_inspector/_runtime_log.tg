@@ -1,0 +1,91 @@
+"""Parse DaoMai native memory and ownership-trace stderr output.
+
+The compiler's Windows native backend emits ``mem: site`` rows when built with
+``--profile-alloc`` and ``trace:`` events when built with ``--trace-ownership``.
+This adapter keeps those machine-readable lines useful to the inspector without
+pretending that the trace is a TMPROF exporter: it produces a normal Snapshot
+for site totals and separately reports trace completeness/live ids.
+"""
+
+import fs
+from memprofile import Site, Snapshot, SnapshotResult
+
+
+class RuntimeLog:
+    snapshot: Snapshot
+    trace_allocs: int
+    trace_frees: int
+    trace_live: int
+    trace_dropped: int
+    trace_collisions: int
+    errors: list[str]
+
+    def __init__(self) -> None:
+        self.snapshot = Snapshot()
+        self.trace_allocs = 0
+        self.trace_frees = 0
+        self.trace_live = 0
+        self.trace_dropped = 0
+        self.trace_collisions = 0
+        self.errors = []
+
+
+def _field(parts: list[str], name: str) -> str:
+    prefix: str = name + "="
+    i: int = 0
+    while i < len(parts):
+        if parts[i].startswith(prefix):
+            return parts[i][len(prefix):]
+        i += 1
+    return ""
+
+
+def _number(value: str, label: str, errors: list[str]) -> int:
+    if value == "":
+        errors.append("missing " + label)
+        return 0
+    i: int = 0
+    while i < len(value):
+        if value[i] < "0" or value[i] > "9":
+            errors.append("invalid " + label + "=" + value)
+            return 0
+        i += 1
+    return int(value)
+
+
+def parse_runtime_log(text: str) -> RuntimeLog:
+    """Parse ``--profile-alloc``/``--trace-ownership`` lines from stderr."""
+    result: RuntimeLog = RuntimeLog()
+    for raw in text.split("\n"):
+        line: str = raw
+        if line != "" and line[len(line) - 1] == "\r":
+            line = line[0:len(line) - 1]
+        if line.startswith("mem: site "):
+            parts: list[str] = line.split(" ")
+            site_id: int = _number(_field(parts, "id"), "site id", result.errors)
+            allocs: int = _number(_field(parts, "alloc"), "alloc", result.errors)
+            frees: int = _number(_field(parts, "free"), "free", result.errors)
+            bytes_count: int = _number(_field(parts, "bytes"), "bytes", result.errors)
+            bytes_freed: int = _number(_field(parts, "freed"), "freed", result.errors)
+            result.snapshot.sites.append(Site(site_id, "mem-site:" + str(site_id), allocs, frees, bytes_count, bytes_freed))
+        elif line.startswith("trace: dropped="):
+            parts = line.split(" ")
+            result.trace_dropped = _number(_field(parts, "dropped"), "trace dropped", result.errors)
+            result.trace_collisions = _number(_field(parts, "collisions"), "trace collisions", result.errors)
+        elif line.startswith("trace: ev="):
+            parts = line.split(" ")
+            event: int = _number(_field(parts, "ev"), "trace ev", result.errors)
+            if event == 1:
+                result.trace_allocs += 1
+            elif event == 4:
+                result.trace_frees += 1
+    result.trace_live = result.trace_allocs - result.trace_frees
+    return result
+
+
+def read_runtime_log(path: str) -> RuntimeLog:
+    """Read a native stderr capture; malformed rows are retained as diagnostics."""
+    result: RuntimeLog = parse_runtime_log(fs.read_text(path)) if fs.exists(path) else RuntimeLog()
+    if not fs.exists(path):
+        result.errors.append("file not found: " + path)
+    return result

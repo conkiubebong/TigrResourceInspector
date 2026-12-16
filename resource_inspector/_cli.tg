@@ -10,6 +10,7 @@ from memprofile import (
     read_file, diff, delta_bytes, rank_by_growth, leak_suspects, render_report, render_summary,
     diff_elapsed_seconds, leak_suspects_above, render_report_json, render_summary_json,
 )
+from ._runtime_log import RuntimeLog, read_runtime_log
 
 
 def _usage() -> str:
@@ -20,6 +21,7 @@ def _usage() -> str:
         "  resource-inspector compare BEFORE.tmprof AFTER.tmprof [--top N] [--all]\n"
         "                     [--format text|json] [--threshold BYTES] [--threshold-rate BYTES_PER_SEC]\n"
         "  resource-inspector show FILE.tmprof [--top N] [--format text|json]\n"
+        "  resource-inspector inspect-log STDERR.log [--top N]\n"
         "\n"
         "compare prints the call sites whose live bytes grew between the two snapshots.\n"
         "Pass --all to see every site instead, including ones that shrank or stayed flat.\n"
@@ -219,6 +221,32 @@ def _cmd_show(args: list[str]) -> int:
     return 0
 
 
+def _cmd_inspect_log(args: list[str]) -> int:
+    """Inspect native ``--profile-alloc`` and ``--trace-ownership`` stderr."""
+    opts: _Options = _parse_options(args)
+    if not opts.ok or len(opts.positional) != 1:
+        print(_usage())
+        return 2
+    runtime: RuntimeLog = read_runtime_log(opts.positional[0])
+    if len(runtime.errors) > 0:
+        print("resource-inspector: " + "; ".join(runtime.errors))
+        return 2
+    empty: Snapshot = Snapshot()
+    deltas: list[SiteDelta] = diff(empty, runtime.snapshot)
+    if opts.format == "json":
+        print(render_report_json(rank_by_growth(deltas), opts.top))
+        print(render_summary_json(deltas))
+    else:
+        print(render_report(rank_by_growth(deltas), opts.top))
+        print(render_summary(deltas))
+        print("trace: allocs=" + str(runtime.trace_allocs) + " frees=" + str(runtime.trace_frees)
+              + " live=" + str(runtime.trace_live) + " dropped=" + str(runtime.trace_dropped)
+              + " collisions=" + str(runtime.trace_collisions))
+    if runtime.trace_live > 0 or runtime.trace_dropped > 0 or runtime.trace_collisions > 0:
+        return 1
+    return 0
+
+
 def main(argv: list[str]) -> int:
     """Entry point: `argv` excludes the program name (same convention as `sys.argv[1:]`)."""
     if len(argv) == 0:
@@ -230,6 +258,8 @@ def main(argv: list[str]) -> int:
         return _cmd_compare(rest)
     if cmd == "show":
         return _cmd_show(rest)
+    if cmd == "inspect-log":
+        return _cmd_inspect_log(rest)
     if cmd == "--help" or cmd == "-h" or cmd == "help":
         print(_usage())
         return 0

@@ -1,0 +1,5 @@
+mem: site id=7 alloc=12 free=5 bytes=960 freed=400
+trace: dropped=0 capacity=400000 collisions=0 sample=1 image_base=0
+trace: ev=1 id=1 ptr=10 before=1 after=1 caller=0 site=7
+trace: ev=4 id=1 ptr=10 before=-1 after=-1 caller=0 site=7
+trace: ev=1 id=2 ptr=20 before=1 after=1 caller=0 site=7

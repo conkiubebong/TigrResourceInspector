@@ -1,0 +1,27 @@
+import fs
+import sys
+from resource_inspector import RuntimeLog, read_runtime_log
+from memprofile import site_live_bytes
+
+
+def check(name: str, ok: bool) -> None:
+    if not ok:
+        print("FAIL " + name)
+        sys.exit(1)
+
+
+log: str = "tests/_tmp_runtime.stderr"
+fs.write_text(log, "mem: site id=7 alloc=12 free=5 bytes=960 freed=400\n"
+    + "trace: dropped=0 capacity=400000 collisions=0 sample=1 image_base=0\n"
+    + "trace: ev=1 id=1 ptr=10 before=1 after=1 caller=0 site=7\n"
+    + "trace: ev=4 id=1 ptr=10 before=-1 after=-1 caller=0 site=7\n"
+    + "trace: ev=1 id=2 ptr=20 before=1 after=1 caller=0 site=7\n")
+parsed: RuntimeLog = read_runtime_log(log)
+check("one mem site", len(parsed.snapshot.sites) == 1)
+check("site live bytes", site_live_bytes(parsed.snapshot.sites[0]) == 560)
+check("trace allocs", parsed.trace_allocs == 2)
+check("trace frees", parsed.trace_frees == 1)
+check("trace live", parsed.trace_live == 1)
+check("trace dropped", parsed.trace_dropped == 0)
+fs.remove(log)
+print("runtime log parser: OK")

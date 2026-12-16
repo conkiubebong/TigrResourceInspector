@@ -6,3 +6,4 @@ actual executable entry point, and `docs/README.md` for the CLI guide.
 """
 
 from ._cli import main
+from ._runtime_log import RuntimeLog, parse_runtime_log, read_runtime_log

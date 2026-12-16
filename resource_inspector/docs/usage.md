@@ -17,6 +17,21 @@ daomai run --path . cli/main.tg -- compare before.tmprof after.tmprof
 
 Everything after `--` is the resource-inspector argv.
 
+## `inspect-log STDERR`
+
+Inspect stderr captured from a Windows native DaoMai image built with
+`--profile-alloc` and/or `--trace-ownership`:
+
+```sh
+resource-inspector inspect-log app.stderr --top 20
+```
+
+`mem: site` rows become ordinary ranked site rows. `trace: ev` records are counted
+as individual allocation/free events, and the command prints `trace: allocs=...`
+with live, dropped and collision counts. Exit status `1` means trace events remain
+live or the fixed trace buffer dropped/collided with events; status `2` means the log
+could not be parsed.
+
 ## `compare BEFORE AFTER`
 
 Diffs two snapshots by call site and prints the sites whose live bytes grew, ranked worst
