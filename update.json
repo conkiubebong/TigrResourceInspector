@@ -4,19 +4,19 @@
   "latest": "v0.1.2",
   "versions": {
     "v0.1.0": {
-      "url": "https://github.com/conkiubebong/TigrResourceInspector/releases/download/v0.1.0/tigrresourceinspector-v0.1.0.zip",
+      "url": "https://github.com/conkiubebong/tigrresourceinspector/releases/download/v0.1.0/tigrresourceinspector-v0.1.0.zip",
       "sha256": "0f230d3c835b3d4bb1648be6d21a154f7eacadacfba900d52948926139cf9f79",
       "date": "2026-12-17",
       "dependencies": {}
     },
     "v0.1.1": {
-      "url": "https://github.com/conkiubebong/TigrResourceInspector/releases/download/v0.1.1/tigrresourceinspector-v0.1.1.zip",
+      "url": "https://github.com/conkiubebong/tigrresourceinspector/releases/download/v0.1.1/tigrresourceinspector-v0.1.1.zip",
       "sha256": "0f230d3c835b3d4bb1648be6d21a154f7eacadacfba900d52948926139cf9f79",
       "date": "2026-12-17",
       "dependencies": {}
     },
     "v0.1.2": {
-      "url": "https://github.com/conkiubebong/TigrResourceInspector/releases/download/v0.1.2/tigrresourceinspector-v0.1.2.zip",
+      "url": "https://github.com/conkiubebong/tigrresourceinspector/releases/download/v0.1.2/tigrresourceinspector-v0.1.2.zip",
       "sha256": "0f230d3c835b3d4bb1648be6d21a154f7eacadacfba900d52948926139cf9f79",
       "date": "2026-12-17",
       "dependencies": {}
