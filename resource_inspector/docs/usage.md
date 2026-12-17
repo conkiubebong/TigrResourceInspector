@@ -19,15 +19,22 @@ Everything after `--` is the resource-inspector argv.
 
 ## `inspect-log STDERR`
 
-Inspect stderr captured from a Windows native DaoMai image built with
-`--profile-alloc` and/or `--trace-ownership`:
+Inspect stderr captured from a Windows native DaoMai image built with the real
+`compiler/native/win_trace.tg` path. Use all three probes when diagnosing a leak:
+
+```sh
+daomai build app.tg --release --mem-stats --profile-alloc --trace-ownership -o app.exe
+app.exe 2> app.stderr
+```
+
+Then inspect it:
 
 ```sh
 resource-inspector inspect-log app.stderr --top 20
 ```
 
 The aggregate `mem: alloc=... free=... live=... peak=... bytes=...` line from
-`--mem-stats` is preserved and printed as a runtime gate. `mem: site` rows become ordinary ranked site rows. `trace: ev` records are counted
+`--mem-stats` is preserved and printed as a runtime gate. `mem: site` rows become ordinary ranked site rows. The `win_trace.tg` `trace: ev` records are counted
 as individual allocation/free events, and the command prints `trace: allocs=...`
 with live, dropped and collision counts. Exit status `1` means aggregate mem live is
 non-zero, trace events remain
