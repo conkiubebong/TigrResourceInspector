@@ -12,7 +12,7 @@ snapshot file format and the diff/report logic. Install that module first.
 
 ```sh
 daomai install tigr_memprofile
-daomai install TigrResourceInspector
+daomai install tigrresourceinspector
 ```
 
 ## Build the CLI
