@@ -1,11 +1,11 @@
 {
   "name": "tigrresourceinspector",
   "description": "Tigr Resource Inspector: standalone CLI application that diagnoses memory/resource leaks in Tigr programs (UMDH-like), by comparing before/after allocation-record snapshots exported from a Tigr debug-profile build and ranking leaks by call-site. Built on the tigr_memprofile library.",
-  "latest": "v0.1.6",
+  "latest": "v0.1.7",
   "versions": {
-    "v0.1.6": {
-      "url": "https://github.com/conkiubebong/tigrresourceinspector/releases/download/v0.1.6/tigrresourceinspector-v0.1.6.zip",
-      "sha256": "2323beb8f0aef4d8dcba4c74351dee40bb93e3302432b8f346702c2bcfb0dc96",
+    "v0.1.7": {
+      "url": "https://github.com/conkiubebong/tigrresourceinspector/releases/download/v0.1.7/tigrresourceinspector-v0.1.7.zip",
+      "sha256": "dd3132d1b5e18218abe2fd0b5bf377b2f84f2037e437b9659a9d5f28a8409984",
       "date": "2026-12-17",
       "dependencies": {}
     }
